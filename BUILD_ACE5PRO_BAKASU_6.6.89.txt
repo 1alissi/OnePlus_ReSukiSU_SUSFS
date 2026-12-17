@@ -1,0 +1,6 @@
+One-off build request: OnePlus Ace 5 Pro PKR110 / Android 16 / android15-6.6.89.
+Root: BakaSU, pinned to 963810b7a14406599ced98b8d64107921b01a951.
+SUSFS: gki-android15-6.6 (v2.4.0 expected).
+Required uname -r: 6.6.89-android15-8-g7e1f3c083cc6-abogki467167594-4k
+Required uname -v: #1 SMP PREEMPT Tue Jun 10 16:05:42 CST 2025
+SELinux Hide: require SUSFS manual hook marker before package publication.
