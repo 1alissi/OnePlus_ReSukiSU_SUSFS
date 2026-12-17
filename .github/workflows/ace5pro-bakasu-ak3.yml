@@ -56,7 +56,7 @@ jobs:
               "manifest": "https://raw.githubusercontent.com/LingLuo17/OnePlus_KernelSU_SUSFS/main/manifests/a16/oneplus_ace5_pro_6.6.89_w.xml",
               "android_version": "android15",
               "kernel_version": "6.6",
-              "os_version": "A16",
+              "os_version": "OOS16",
               "lto": "thin",
               "zyc_compiler": "https://github.com/ZyCromerZ/Clang/releases/download/19.0.0git-20240723-release/Clang-19.0.0git-20240723.tar.gz",
               "c_compiler": "kernel_platform/prebuilts/clang/host/linux-x86/clang-r510928/bin",
@@ -184,14 +184,12 @@ jobs:
               version_banner = b"Linux version " + release.encode("ascii")
               if version_banner not in image:
                   raise SystemExit("kernel Image does not contain the exact requested uname -r")
-              if image.count(old_stamp) != 1:
-                  raise SystemExit(
-                      "kernel Image must contain exactly one UTC build stamp; "
-                      f"found {image.count(old_stamp)}"
-                  )
+              stamp_count = image.count(old_stamp)
+              if stamp_count < 1:
+                  raise SystemExit("kernel Image does not contain the expected UTC build stamp")
 
-              image = image.replace(old_stamp, new_stamp, 1)
-              if new_stamp not in image:
+              image = image.replace(old_stamp, new_stamp)
+              if image.count(new_stamp) < stamp_count or old_stamp in image:
                   raise SystemExit("CST build stamp replacement did not verify")
 
               script = zin.read("anykernel.sh").decode("utf-8")
