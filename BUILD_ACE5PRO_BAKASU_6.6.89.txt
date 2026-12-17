@@ -13,3 +13,5 @@ Required uname -v: #1 SMP PREEMPT Tue Jun 10 16:05:42 CST 2025
 
 The PR workflow validates the SUSFS manual SELinux hook before publishing the AK3.
 The PR is build-only and is not to be merged into main.
+
+Re-trigger request: 2026-12-18; issue a fresh push event on the dedicated PKR110 build branch.
