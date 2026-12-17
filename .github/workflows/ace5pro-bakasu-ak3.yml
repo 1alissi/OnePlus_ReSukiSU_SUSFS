@@ -3,7 +3,10 @@ name: PKR110 BakaSU 6.6.89 - Original uname
 on:
   push:
     branches:
+      - main
       - build/ace5pro-bakasu-6.6.89
+    paths:
+      - .github/workflows/ace5pro-bakasu-ak3.yml
   pull_request:
     branches:
       - main
@@ -42,18 +45,18 @@ jobs:
               "disk_cleanup": false,
               "hmbird": true,
               "susfs": true,
-              "opt": false,
-              "ds": false,
-              "bbg": false,
-              "bbr": false,
-              "bbr3": false,
-              "ttl": false,
-              "ip_set": false,
-              "unicode": false,
-              "ntsync": false,
-              "sdp900ma": false,
-              "usbadb_gate": false,
-              "blacklist_modules": ""
+              "opt": true,
+              "ds": true,
+              "bbg": true,
+              "bbr": true,
+              "bbr3": true,
+              "ttl": true,
+              "ip_set": true,
+              "unicode": true,
+              "ntsync": true,
+              "sdp900ma": true,
+              "usbadb_gate": true,
+              "blacklist_modules": "kernelsu,oplus_security_guard,oplus_qr_scan,oplus_score,oplus_vip_task,oplus_dns_cache,oplus_network_linkpower_module,oplus_data_module,oplus_secure_harden,oplus_security_keventupload,oplus_secure_guard_new,oplus_secure_guard,coresight_tpda,coresight_tgu,coresight_trace_noc,coresight_cti,coresight_qmi,coresight_dummy,coresight_remote_etm,coresight_tpdm,coresight_uetm,coresight_stm,coresight_tmc_sec,f_fs_ipc_log,qcom_iommu_debug,qti_battery_debug,rdbg,stm_heartbeat,stm_p_ost,stm_core,stm_ftrace,stm_console,spmi_pmic_arb_debug"
             }
           ksu_type: BakaSU
           ksu_branch_or_hash: "963810b7a14406599ced98b8d64107921b01a951"
@@ -76,7 +79,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          echo "Kernel release: $RELEASE"
+          echo "uname -r: $RELEASE"
+          echo "BakaSU kernel build: $BAKASU_VERSION"
           test "$RELEASE" = "$EXPECTED_RELEASE"
           test "$SUSFS_VERSION" = "v2.4.0"
 
