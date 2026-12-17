@@ -32,6 +32,9 @@ jobs:
       CCACHE_IGNOREOPTIONS: "--sysroot*"
       CCACHE_SLOPPINESS: "file_macro,time_macros,include_file_mtime,include_file_ctime,pch_defines,system_headers,locale"
     steps:
+      - name: Checkout PKR110 build repository
+        uses: actions/checkout@v4
+
       - name: Install ccache required by upstream build action
         shell: bash
         run: |
