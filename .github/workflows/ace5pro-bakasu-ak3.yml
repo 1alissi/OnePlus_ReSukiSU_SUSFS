@@ -47,6 +47,7 @@ jobs:
       - name: Build pinned PKR110 kernel with BakaSU and SUSFS v2.4.0
         id: kernel
         uses: LingLuo17/OnePlus_KernelSU_SUSFS/.github/actions/build-kernel@main
+        continue-on-error: true
         with:
           op_config_json: |
             {
@@ -87,7 +88,7 @@ jobs:
           optimize_level: O2
           mlgo: false
           clean: true
-          debug: true
+          debug: false
           github_token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Validate the PKR110 build and SUSFS manual SELinux hook
