@@ -35,14 +35,13 @@ jobs:
       - name: Checkout PKR110 build repository
         uses: actions/checkout@v4
 
-      - name: Install ccache required by upstream build action
+      - name: Install build host tools required by upstream action
         shell: bash
         run: |
-          if ! command -v ccache >/dev/null 2>&1; then
-            sudo apt-get update
-            sudo apt-get install -y ccache
-          fi
+          sudo apt-get update
+          sudo apt-get install -y ccache dos2unix
           ccache --version
+          dos2unix --version
           mkdir -p "$CCACHE_DIR"
 
       - name: Build pinned PKR110 kernel with BakaSU and SUSFS v2.4.0
