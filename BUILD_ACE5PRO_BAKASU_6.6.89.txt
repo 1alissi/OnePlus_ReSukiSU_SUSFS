@@ -15,3 +15,4 @@ The PR workflow validates the SUSFS manual SELinux hook before publishing the AK
 The PR is build-only and is not to be merged into main.
 
 Re-trigger request: 2026-12-18; issue a fresh push event on the dedicated PKR110 build branch.
+Final build trigger after default-branch filter repair: 2026-12-18.
