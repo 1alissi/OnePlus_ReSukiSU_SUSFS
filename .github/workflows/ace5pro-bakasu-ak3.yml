@@ -25,7 +25,7 @@ jobs:
               "model": "OP-ACE-5-PRO-6.6.89",
               "soc": "sun",
               "branch": "wild/sm8750",
-              "manifest": "oneplus_ace5_pro_6.6.89_w.xml",
+              "manifest": "https://raw.githubusercontent.com/LingLuo17/OnePlus_KernelSU_SUSFS/main/manifests/a16/oneplus_ace5_pro_6.6.89_w.xml",
               "android_version": "android15",
               "kernel_version": "6.6",
               "os_version": "A16",
