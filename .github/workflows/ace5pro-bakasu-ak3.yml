@@ -3,14 +3,7 @@ name: PKR110 BakaSU 6.6.89 - Original uname
 on:
   push:
     branches:
-      - main
       - build/ace5pro-bakasu-6.6.89
-    paths:
-      - .github/workflows/ace5pro-bakasu-ak3.yml
-  pull_request:
-    branches:
-      - main
-    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
 permissions:
