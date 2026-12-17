@@ -16,10 +16,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     env:
-      CCACHE_DIR: ${{ runner.temp }}/bakasu-ccache
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
       CCACHE_BASEDIR: ${{ github.workspace }}
       CCACHE_MAXSIZE: 12G
-      CCACHE_LOGFILE: ${{ runner.temp }}/bakasu-ccache.log
+      CCACHE_LOGFILE: ${{ github.workspace }}/ccache.log
       CCACHE_COMPILERCHECK: content
       CCACHE_COMPRESSION: "true"
       CCACHE_COMPRESSION_LEVEL: "3"
