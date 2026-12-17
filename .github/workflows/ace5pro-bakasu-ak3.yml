@@ -1,0 +1,257 @@
+name: PKR110 BakaSU 6.6.89 - Original uname
+
+on:
+  push:
+    branches:
+      - build/ace5pro-bakasu-6.6.89
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  build:
+    name: Build Ace 5 Pro BakaSU AK3 (6.6.89)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - name: Build pinned PKR110 kernel with BakaSU and SUSFS v2.4.0
+        id: kernel
+        uses: LingLuo17/OnePlus_KernelSU_SUSFS/.github/actions/build-kernel@main
+        with:
+          op_config_json: |
+            {
+              "model": "OP-ACE-5-PRO-6.6.89",
+              "soc": "sun",
+              "branch": "wild/sm8750",
+              "manifest": "oneplus_ace5_pro_6.6.89_w.xml",
+              "android_version": "android15",
+              "kernel_version": "6.6",
+              "os_version": "A16",
+              "lto": "thin",
+              "zyc_compiler": "https://github.com/ZyCromerZ/Clang/releases/download/19.0.0git-20240723-release/Clang-19.0.0git-20240723.tar.gz",
+              "c_compiler": "kernel_platform/prebuilts/clang/host/linux-x86/clang-r510928/bin",
+              "rust_compiler": "",
+              "bindgen": "",
+              "rust_build": false,
+              "disk_cleanup": false,
+              "hmbird": true,
+              "susfs": true,
+              "opt": false,
+              "ds": false,
+              "bbg": false,
+              "bbr": false,
+              "bbr3": false,
+              "ttl": false,
+              "ip_set": false,
+              "unicode": false,
+              "ntsync": false,
+              "sdp900ma": false,
+              "usbadb_gate": false,
+              "blacklist_modules": ""
+            }
+          ksu_type: BakaSU
+          ksu_branch_or_hash: "963810b7a14406599ced98b8d64107921b01a951"
+          susfs_commit_hash_or_branch: "gki-android15-6.6"
+          custom_version: "6.6.89-android15-8-g7e1f3c083cc6-abogki467167594-4k"
+          build_timestamp: "Tue Jun 10 08:05:42 UTC 2025"
+          optimize_level: O2
+          mlgo: false
+          clean: true
+          debug: true
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Validate the PKR110 build and SUSFS manual SELinux hook
+        env:
+          EXPECTED_RELEASE: "6.6.89-android15-8-g7e1f3c083cc6-abogki467167594-4k"
+          RELEASE: ${{ steps.kernel.outputs.kernel_release }}
+          ZIP_NAME: ${{ steps.kernel.outputs.zip_name }}
+          SUSFS_VERSION: ${{ steps.kernel.outputs.susfs_version }}
+          BAKASU_VERSION: ${{ steps.kernel.outputs.ksu_version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Kernel release: $RELEASE"
+          test "$RELEASE" = "$EXPECTED_RELEASE"
+          test "$SUSFS_VERSION" = "v2.4.0"
+
+          CONFIG="$GITHUB_WORKSPACE/OP-ACE-5-PRO-6.6.89/kernel_platform"
+          HOOKS="$CONFIG/common/security/selinux/hooks.c"
+          SUSFS_COMPAT="$CONFIG/KernelSU/kernel/tools/susfs_compat.mk"
+          test -f "$HOOKS"
+          test -f "$SUSFS_COMPAT"
+          grep -Fq "ksu_selinux_hide_running" "$HOOKS"
+          grep -Fq "ksu_selinux_hide_running" "$SUSFS_COMPAT"
+
+          mapfile -t zips < <(find . -type f -path '*/artifacts/*' -name "$ZIP_NAME" -print)
+          test "${#zips[@]}" -eq 1
+          echo "BakaSU version: $BAKASU_VERSION"
+          echo "SUSFS manual SELinux marker: present"
+          echo "AK3: ${zips[0]}"
+
+      - name: Rewrite and verify the original uname metadata; add PKR110 guard
+        env:
+          EXPECTED_RELEASE: "6.6.89-android15-8-g7e1f3c083cc6-abogki467167594-4k"
+          ZIP_NAME: ${{ steps.kernel.outputs.zip_name }}
+          KSU_VERSION: ${{ steps.kernel.outputs.ksu_version }}
+          SUSFS_VERSION: ${{ steps.kernel.outputs.susfs_version }}
+          BUILD_TIMESTAMP: ${{ steps.kernel.outputs.build_timestamp }}
+          IMAGE_SHA256: ${{ steps.kernel.outputs.image_sha256 }}
+          KSU_COMMIT: "963810b7a14406599ced98b8d64107921b01a951"
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t zips < <(find . -type f -path '*/artifacts/*' -name "$ZIP_NAME" -print)
+          test "${#zips[@]}" -eq 1
+          mkdir -p final-zip
+
+          python3 - "${zips[0]}" "$EXPECTED_RELEASE" <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
+          import stat, sys
+
+          src = Path(sys.argv[1])
+          release = sys.argv[2]
+          dst = Path("final-zip") / src.name
+          old_stamp = b"#1 SMP PREEMPT Tue Jun 10 08:05:42 UTC 2025"
+          new_stamp = b"#1 SMP PREEMPT Tue Jun 10 16:05:42 CST 2025"
+
+          if len(old_stamp) != len(new_stamp):
+              raise SystemExit("timestamp replacement is not length-preserving")
+
+          guard = """# PKR110 device guard (OnePlus Ace 5 Pro / hummer).
+          DEVICE_MODEL="$(getprop ro.product.model 2>/dev/null)"
+          DEVICE_NAME="$(getprop ro.product.device 2>/dev/null)"
+          BUILD_PRODUCT="$(getprop ro.build.product 2>/dev/null)"
+          VENDOR_DEVICE="$(getprop ro.product.vendor.device 2>/dev/null)"
+          SYSTEM_DEVICE="$(getprop ro.product.system.device 2>/dev/null)"
+          DEVICE_ID=" $DEVICE_MODEL $DEVICE_NAME $BUILD_PRODUCT $VENDOR_DEVICE $SYSTEM_DEVICE "
+          case "$DEVICE_ID" in
+              *" PKR110 "*|*" OP60EBL1 "*|*" hummer "*)
+                  ui_print "  -> Device check: OnePlus Ace 5 Pro (PKR110)"
+                  ;;
+              *)
+                  abort "Unsupported device. This kernel is only for OnePlus Ace 5 Pro (PKR110)."
+                  ;;
+          esac
+          """
+
+          with ZipFile(src, "r") as zin:
+              bad = zin.testzip()
+              if bad:
+                  raise SystemExit(f"source ZIP CRC failure: {bad}")
+              required = {
+                  "Image",
+                  "anykernel.sh",
+                  "tools/ak3-core.sh",
+                  "META-INF/com/google/android/update-binary",
+              }
+              missing = required - set(zin.namelist())
+              if missing:
+                  raise SystemExit(f"missing AK3 entries: {sorted(missing)}")
+
+              image = zin.read("Image")
+              version_banner = b"Linux version " + release.encode("ascii")
+              if version_banner not in image:
+                  raise SystemExit("kernel Image does not contain the exact requested uname -r")
+              if image.count(old_stamp) != 1:
+                  raise SystemExit(
+                      "kernel Image must contain exactly one UTC build stamp; "
+                      f"found {image.count(old_stamp)}"
+                  )
+
+              image = image.replace(old_stamp, new_stamp, 1)
+              if new_stamp not in image:
+                  raise SystemExit("CST build stamp replacement did not verify")
+
+              script = zin.read("anykernel.sh").decode("utf-8")
+              anchor = ". tools/ak3-core.sh\n"
+              if script.count(anchor) != 1 or "PKR110 device guard" in script:
+                  raise SystemExit("AnyKernel3 device-guard insertion anchor mismatch")
+              script = script.replace(anchor, anchor + "\n" + guard + "\n", 1)
+
+              with ZipFile(dst, "w") as zout:
+                  zout.comment = zin.comment
+                  for info in zin.infolist():
+                      if info.filename == "Image":
+                          data = image
+                      elif info.filename == "anykernel.sh":
+                          data = script.encode("utf-8")
+                      else:
+                          data = zin.read(info.filename)
+                      zout.writestr(info, data)
+
+                  meta = ZipInfo("DEVICE_TARGET.txt", date_time=(2026, 12, 18, 0, 0, 0))
+                  meta.compress_type = ZIP_DEFLATED
+                  meta.external_attr = (stat.S_IFREG | 0o644) << 16
+                  zout.writestr(
+                      meta,
+                      "Device: OnePlus Ace 5 Pro\n"
+                      "Model: PKR110\n"
+                      "Codename: hummer\n"
+                      "Accepted build/product IDs: PKR110, OP60EBL1, hummer\n"
+                      f"Kernel release: {release}\n"
+                      "Kernel version string: 6.6.89-android15-8-g7e1f3c083cc6-abogki467167594-4k\n"
+                      "Kernel build string: #1 SMP PREEMPT Tue Jun 10 16:05:42 CST 2025\n"
+                      "Root: BakaSU\n"
+                      "SUSFS: v2.4.0\n"
+                      "SELinux Hide: SUSFS manual hook marker required and verified at build stage.\n",
+                  )
+
+          with ZipFile(dst, "r") as z:
+              bad = z.testzip()
+              if bad:
+                  raise SystemExit(f"output ZIP CRC failure: {bad}")
+              final_image = z.read("Image")
+              final_script = z.read("anykernel.sh").decode("utf-8")
+              if b"Linux version " + release.encode("ascii") not in final_image:
+                  raise SystemExit("final ZIP kernel release verification failed")
+              if new_stamp not in final_image:
+                  raise SystemExit("final ZIP kernel build-date verification failed")
+              if "PKR110 device guard" not in final_script:
+                  raise SystemExit("missing PKR110 device guard")
+              if 'block=boot' not in final_script or 'is_slot_device=auto' not in final_script:
+                  raise SystemExit("AK3 boot partition / A-B slot settings do not match the PKR110 package")
+              if "Unsupported device." not in final_script:
+                  raise SystemExit("device mismatch must fail closed")
+
+          print(f"Verified: {dst} ({dst.stat().st_size} bytes)")
+          PY
+
+          unzip -tq "final-zip/$ZIP_NAME"
+          SHA=$(sha256sum "final-zip/$ZIP_NAME" | awk '{print $1}')
+          cat > final-zip/BUILD_INFO.txt <<EOF
+          Device: OnePlus Ace 5 Pro (PKR110 / OP60EBL1 / hummer)
+          Source: OnePlusOSS android_kernel_common_oneplus_sm8750
+          Kernel base: android15-6.6.89 (manifest oneplus_ace5_pro_6.6.89_w.xml)
+          uname -r: $EXPECTED_RELEASE
+          uname -v: #1 SMP PREEMPT Tue Jun 10 16:05:42 CST 2025
+          BakaSU commit: $KSU_COMMIT
+          BakaSU version code: $KSU_VERSION
+          SUSFS version: $SUSFS_VERSION
+          Build system timestamp before timezone representation rewrite: $BUILD_TIMESTAMP
+          Kernel Image SHA-256 from build stage: $IMAGE_SHA256
+          Final AnyKernel3 ZIP SHA-256: $SHA
+          SELinux Hide: SUSFS manual-hook source marker validated; device runtime validation is to be performed by the owner.
+          EOF
+          printf '%s  %s\n' "$SHA" "$ZIP_NAME" > "final-zip/$ZIP_NAME.sha256"
+          echo "Final ZIP SHA-256: $SHA"
+
+      - name: Upload final AK3 package
+        uses: actions/upload-artifact@v7
+        with:
+          name: PKR110-BakaSU-AK3-6.6.89-Original-Uname
+          path: final-zip/*.zip
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Upload build metadata
+        uses: actions/upload-artifact@v7
+        with:
+          name: PKR110-BakaSU-Build-Verification
+          path: |
+            final-zip/BUILD_INFO.txt
+            final-zip/*.sha256
+          if-no-files-found: error
+          retention-days: 90
