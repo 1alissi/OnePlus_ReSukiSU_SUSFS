@@ -16,6 +16,15 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     steps:
+      - name: Install ccache required by upstream build action
+        shell: bash
+        run: |
+          if ! command -v ccache >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y ccache
+          fi
+          ccache --version
+
       - name: Build pinned PKR110 kernel with BakaSU and SUSFS v2.4.0
         id: kernel
         uses: LingLuo17/OnePlus_KernelSU_SUSFS/.github/actions/build-kernel@main
