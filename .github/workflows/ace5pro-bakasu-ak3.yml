@@ -15,6 +15,22 @@ jobs:
     name: Build Ace 5 Pro BakaSU AK3 (6.6.89)
     runs-on: ubuntu-24.04
     timeout-minutes: 360
+    env:
+      CCACHE_DIR: ${{ runner.temp }}/bakasu-ccache
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      CCACHE_MAXSIZE: 12G
+      CCACHE_LOGFILE: ${{ runner.temp }}/bakasu-ccache.log
+      CCACHE_COMPILERCHECK: content
+      CCACHE_COMPRESSION: "true"
+      CCACHE_COMPRESSION_LEVEL: "3"
+      CCACHE_DIRECT: "true"
+      CCACHE_FILE_CLONE: "true"
+      CCACHE_INODE_CACHE: "true"
+      CCACHE_IS_KERNEL_COMPILING: "true"
+      CCACHE_UMASK: "002"
+      CCACHE_NOHASHDIR: "true"
+      CCACHE_IGNOREOPTIONS: "--sysroot*"
+      CCACHE_SLOPPINESS: "file_macro,time_macros,include_file_mtime,include_file_ctime,pch_defines,system_headers,locale"
     steps:
       - name: Install ccache required by upstream build action
         shell: bash
@@ -24,6 +40,7 @@ jobs:
             sudo apt-get install -y ccache
           fi
           ccache --version
+          mkdir -p "$CCACHE_DIR"
 
       - name: Build pinned PKR110 kernel with BakaSU and SUSFS v2.4.0
         id: kernel
