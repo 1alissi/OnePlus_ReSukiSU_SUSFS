@@ -56,7 +56,7 @@ jobs:
               "manifest": "https://raw.githubusercontent.com/LingLuo17/OnePlus_KernelSU_SUSFS/main/manifests/a16/oneplus_ace5_pro_6.6.89_w.xml",
               "android_version": "android15",
               "kernel_version": "6.6",
-              "os_version": "OOS16",
+              "os_version": "A16",
               "lto": "thin",
               "zyc_compiler": "https://github.com/ZyCromerZ/Clang/releases/download/19.0.0git-20240723-release/Clang-19.0.0git-20240723.tar.gz",
               "c_compiler": "kernel_platform/prebuilts/clang/host/linux-x86/clang-r510928/bin",
